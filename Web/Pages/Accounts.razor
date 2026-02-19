@@ -1,0 +1,222 @@
+@page "/accounts"
+@namespace FinancialTracker.Web.Pages
+@using FinancialTracker.Core.Application.Services
+@using FinancialTracker.Core.Application.DTOs
+@using FinancialTracker.Infrastructure
+
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+
+<div class="container">
+    <h1>Accounts Management</h1>
+
+    <div class="section">
+        <h2>Create New Account</h2>
+        <form @onsubmit="HandleCreateAccount">
+            <div class="form-group">
+                <label for="account-name">Account Name:</label>
+                <input id="account-name" type="text" @bind="newAccount.Name" required />
+            </div>
+
+            <div class="form-group">
+                <label for="currency">Currency:</label>
+                <select id="currency" @bind="newAccount.CurrencyCode">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="CAD">CAD</option>
+                    <option value="AUD">AUD</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="initial-balance">Initial Balance:</label>
+                <input id="initial-balance" type="number" step="0.01" @bind="newAccount.InitialBalance" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create Account</button>
+        </form>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="alert alert-warning">@message</div>
+        }
+    </div>
+
+    <div class="section">
+        <h2>Your Accounts</h2>
+
+        @if (accounts.Any())
+        {
+            <div class="accounts-list">
+                @foreach (var account in accounts)
+                {
+                    <div class="account-detail-card">
+                        <div class="account-header">
+                            <h3>@account.Name</h3>
+                            <div class="account-balance">@account.Balance.ToString("C")</div>
+                        </div>
+                        <div class="account-meta">
+                            <span class="currency">@account.CurrencyCode</span>
+                            <span class="id">ID: @account.Id.Substring(0, 8)...</span>
+                        </div>
+                        <button class="btn btn-secondary" @onclick="@(() => ShowAccountDetails(account.Id))">
+                            View Transactions
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p>No accounts created yet. Use the form above to create one.</p>
+        }
+    </div>
+
+    @if (selectedAccountDetails != null)
+    {
+        <div class="section">
+            <h2>@selectedAccountDetails.Name - Transactions</h2>
+
+            @if (selectedAccountDetails.Transactions.Any())
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>From/To</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tx in selectedAccountDetails.Transactions.OrderByDescending(t => t.Date))
+                        {
+                            <tr>
+                                <td>@tx.Date.ToLocalTime().ToString("g")</td>
+                                <td>@tx.Kind</td>
+                                <td>@tx.Amount.ToString("C")</td>
+                                <td>
+                                    @if (tx.FromAccountId == selectedAccountDetails.Id)
+                                    {
+                                        <span>→ @(tx.ToAccountId ?? "Transfer")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>← @tx.FromAccountId</span>
+                                    }
+                                </td>
+                                <td>@tx.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p>No transactions for this account.</p>
+            }
+
+            <button class="btn btn-secondary" @onclick="ClearSelection">Close</button>
+        </div>
+    }
+</div>
+
+@code {
+    private List<AccountDto> accounts = new();
+    private AccountDetailDto? selectedAccountDetails;
+    private CreateAccountRequest newAccount = new();
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAccountsAsync();
+    }
+
+    private async Task LoadAccountsAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+    }
+
+    private async Task HandleCreateAccount()
+    {
+        try
+        {
+            newAccount.InitialBalance = Math.Max(0, newAccount.InitialBalance);
+            var account = await AccountService.CreateAccountAsync(newAccount);
+            newAccount = new CreateAccountRequest();
+            message = "Account created successfully!";
+            await LoadAccountsAsync();
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+    }
+
+    private async Task ShowAccountDetails(string accountId)
+    {
+        selectedAccountDetails = await AccountService.GetAccountDetailsAsync(accountId);
+    }
+
+    private void ClearSelection()
+    {
+        selectedAccountDetails = null;
+    }
+}
+
+<style>
+    .accounts-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .account-detail-card {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .account-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+        border-bottom: 2px solid #e5e7eb;
+        padding-bottom: 10px;
+    }
+
+    .account-header h3 {
+        margin: 0;
+        color: #2563eb;
+    }
+
+    .account-balance {
+        font-size: 20px;
+        font-weight: bold;
+        color: #10b981;
+    }
+
+    .account-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .btn-secondary {
+        background-color: #6b7280;
+        color: white;
+        width: 100%;
+    }
+
+    .btn-secondary:hover {
+        background-color: #4b5563;
+    }
+</style>

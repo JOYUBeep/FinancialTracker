@@ -1,0 +1,76 @@
+@inherits LayoutComponentBase
+
+<div class="page">
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <a href="/">Financial Tracker</a>
+        </div>
+        <ul class="nav-items">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/accounts">Accounts</a></li>
+            <li><a href="/reports">Reports</a></li>
+        </ul>
+    </nav>
+
+    <div class="main">
+        <div class="content">
+            @Body
+        </div>
+    </div>
+</div>
+
+<style>
+    .page {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+    }
+
+    .navbar {
+        background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+        color: white;
+        padding: 0.5rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar-brand {
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    .navbar-brand a {
+        color: white;
+        text-decoration: none;
+    }
+
+    .nav-items {
+        list-style: none;
+        display: flex;
+        gap: 20px;
+        margin: 0;
+        padding: 0;
+    }
+
+    .nav-items a {
+        color: white;
+        text-decoration: none;
+        font-weight: 500;
+        transition: opacity 0.2s;
+    }
+
+    .nav-items a:hover {
+        opacity: 0.8;
+    }
+
+    .main {
+        flex: 1;
+        overflow-y: auto;
+    }
+
+    .content {
+        padding: 20px;
+    }
+</style>
